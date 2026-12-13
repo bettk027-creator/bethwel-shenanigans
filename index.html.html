@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crypto & Reward Promo Tracker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #263349;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --border: #334155;
+      --danger: #ef4444;
+      --badge-apr: #8b5cf6;
+      --badge-trade: #3b82f6;
+      --badge-card: #f59e0b;
+      --badge-social: #ec4899;
+      --badge-deposit: #06b6d4;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 20px; max-width: 1020px; margin: 0 auto; }
+
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    h1 { font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .subtitle { color: var(--muted); font-size: 0.875rem; margin-top: 4px; }
+
+    button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; font-size: 0.875rem; transition: 0.2s; }
+    .btn-primary { background: var(--accent); color: #052e16; padding: 10px 16px; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 8px 12px; }
+    .btn-secondary:hover { background: var(--card-hover); }
+    .btn-danger { background: transparent; color: var(--danger); padding: 6px 10px; font-size: 0.8rem; }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.1); }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+    .filter-btn { background: var(--card); color: var(--muted); border: 1px solid var(--border); padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; }
+    .filter-btn.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
+    .search-input { flex: 1; min-width: 200px; background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 14px; border-radius: 8px; font-size: 0.9rem; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .card.completed { opacity: 0.55; }
+
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .exchange-name { font-weight: 700; font-size: 0.95rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; }
+    .badge { font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; color: #fff; }
+    .badge-apr { background: var(--badge-apr); }
+    .badge-trade { background: var(--badge-trade); }
+    .badge-card { background: var(--badge-card); color: #1e1b04; }
+    .badge-social { background: var(--badge-social); }
+    .badge-deposit { background: var(--badge-deposit); color: #083344; }
+
+    .card-title { font-size: 1.1rem; font-weight: 700; line-height: 1.35; margin: 6px 0; }
+    .card-reward { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); color: #6ee7b7; padding: 8px 10px; border-radius: 8px; font-size: 0.875rem; font-weight: 600; }
+    .card-req { color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+    .card-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px; }
+
+    .card-actions { display: flex; gap: 8px; align-items: center; }
+    .link-btn { color: #38bdf8; text-decoration: none; font-size: 0.82rem; font-weight: 600; }
+    .link-btn:hover { text-decoration: underline; }
+
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); justify-content: center; align-items: center; padding: 16px; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px; width: 100%; max-width: 480px; }
+    .modal h2 { font-size: 1.2rem; margin-bottom: 14px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 9px 12px; border-radius: 8px; font-size: 0.9rem; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>Crypto & Reward Promo Tracker</h1>
+      <div class="subtitle">Track 100%+ APR staking, deposit bonuses, and low-barrier reward events</div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn-secondary" onclick="resetDefaults()">Reset Latest</button>
+      <button class="btn-secondary" onclick="exportData()">Export JSON</button>
+      <label class="btn-secondary" style="cursor:pointer;">
+        Import JSON
+        <input type="file" accept=".json" style="display:none;" onchange="importData(event)" />
+      </label>
+      <button class="btn-primary" onclick="openModal()">+ Add Promo</button>
+    </div>
+  </header>
+
+  <div class="controls">
+    <button class="filter-btn active" data-filter="all" onclick="setFilter('all', this)">All</button>
+    <button class="filter-btn" data-filter="trade" onclick="setFilter('trade', this)">Trade Tasks</button>
+    <button class="filter-btn" data-filter="deposit" onclick="setFilter('deposit', this)">Deposit Bonuses</button>
+    <button class="filter-btn" data-filter="apr" onclick="setFilter('apr', this)">100%+ APR</button>
+    <button class="filter-btn" data-filter="card" onclick="setFilter('card', this)">Card & Vouchers</button>
+    <button class="filter-btn" data-filter="social" onclick="setFilter('social', this)">Giveaways</button>
+    <input type="text" class="search-input" id="searchInput" placeholder="Search platform or reward..." oninput="render()" />
+  </div>
+
+  <div class="grid" id="promoGrid"></div>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2>Add New Promo</h2>
+      <div class="form-group">
+        <label>Platform / Exchange</label>
+        <input type="text" id="fExchange" placeholder="e.g., Bybit, LBank, Gate, Coinbase" />
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="fCategory">
+          <option value="trade">Trade Task</option>
+          <option value="deposit">Deposit Bonus</option>
+          <option value="apr">100%+ APR Staking</option>
+          <option value="card">Card & Vouchers</option>
+          <option value="social">Social / Zero-Deposit Giveaway</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Campaign Title</label>
+        <input type="text" id="fTitle" placeholder="e.g., LBank Spending Voucher Giveaway" />
+      </div>
+      <div class="form-group">
+        <label>Reward / APR</label>
+        <input type="text" id="fReward" placeholder="e.g., Up to 423.5 USDT in vouchers" />
+      </div>
+      <div class="form-group">
+        <label>How to Qualify</label>
+        <textarea id="fReq" rows="2" placeholder="e.g., Complete KYC and refer users..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Expiry Date</label>
+        <input type="text" id="fExpiry" placeholder="e.g., Dec 23, 2026" />
+      </div>
+      <div class="form-group">
+        <label>Link (Optional)</label>
+        <input type="url" id="fLink" placeholder="https://..." />
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="savePromo()">Save Promo</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const defaultPromos = [
+      {
+        id: 101,
+        exchange: "LBank",
+        category: "card",
+        title: "LBank Pay & Card Voucher Giveaway",
+        reward: "3.5 USDT Sign-up + up to 423.5 USDT via Referrals",
+        req: "Register and complete KYC for 3.5 USDT (0.5 USDT/day x 7d). Referrals completing KYC + P2P/Card/Pay unlock 10.5+ USDT vouchers.",
+        expiry: "Limited Time",
+        link: "https://incrypted.com/en/lbank-gives-away-vouchers-for-crypto-payments-users-can-receive-up-to-423-5-usdt/",
+        done: false
+      },
+      {
+        id: 102,
+        exchange: "Vantage",
+        category: "trade",
+        title: "Snowball Bonus & Tiered Cashback",
+        reward: "Trading Credit + $10 to $300 Withdrawable Cashback",
+        req: "Opt in, deposit, and trade eligible lots on MT4/MT5/TradingView ($10 for 5 lots up to $300 for 100 lots).",
+        expiry: "Ongoing",
+        link: "https://forexdailyinfo.com/vantage-snowball-bonus-and-cashback/",
+        done: false
+      },
+      {
+        id: 103,
+        exchange: "Echobit",
+        category: "social",
+        title: "30 USDT Gift Bonus Giveaway",
+        reward: "30 USDT Shared Among 3 Winners",
+        req: "Follow @EchobitExchange, like/repost, and reply with 3 token picks + your Echobit UID.",
+        expiry: "Dec 18, 2026",
+        link: "https://x.com/EchobitExchange/status/2131963572372865380/photo/1",
+        done: false
+      },
+      {
+        id: 104,
+        exchange: "Coinbase",
+        category: "deposit",
+        title: "Coinbase One 3%–5% USDC Bonus",
+        reward: "3% (Basic) or 5% (Preferred/Premium) in USDC",
+        req: "Opt in first, then deposit cash or crypto onto Coinbase by Jan 4, 2027 (check regional eligibility).",
+        expiry: "Jan 4, 2027",
+        link: "https://help.coinbase.com/en/coinbase/trading-and-funding/earn-bonus",
+        done: false
+      },
+      {
+        id: 105,
+        exchange: "Polymarket",
+        category: "deposit",
+        title: "$25 Event-Contract Deposit Bonus",
+        reward: "$25 Trading Bonus",
+        req: "Register on Polymarket US with code AL25BONUS and deposit $10+ (subject to state eligibility).",
+        expiry: "Limited Time",
+        link: "https://www.al.com/betting/2026/12/polymarket-promo-code-al25bonus-serves-up-a-25-bonus-for-army-navy-the-celebration-bowl.html",
+        done: false
+      },
+      {
+        id: 106,
+        exchange: "OKX",
+        category: "deposit",
+        title: "8% USDT-to-USDC Deposit Bonus",
+        reward: "8% Bonus on Converted USDC",
+        req: "Deposit USDT and convert to USDC (check app for regional availability and bi-weekly payout rules).",
+        expiry: "Limited Time",
+        link: "https://my.okx.com/campaigns/deposit-bonus-usdt-convert-usdc",
+        done: false
+      },
+      {
+        id: 107,
+        exchange: "KuCoin",
+        category: "trade",
+        title: "KuKu's Winter Express 20,000 USDT",
+        reward: "Chance at 100 USDT (20,000 USDT Pool)",
+        req: "Sign up via campaign link and complete a qualifying trade.",
+        expiry: "Limited Time",
+        link: "https://x.com/kucoincom/status/2131539647293489174",
+        done: false
+      },
+      {
+        id: 108,
+        exchange: "BingX",
+        category: "deposit",
+        title: "$1 Deposit Bonus & Christmas Festival",
+        reward: "Up to 1,500 USDT Cumulative + $10M Event Pool",
+        req: "Deposit starting from 1 USDT in BingX Promotion Center and complete event milestones.",
+        expiry: "Late Dec 2026",
+        link: "https://bingx.com/en/events",
+        done: false
+      },
+      {
+        id: 109,
+        exchange: "Binance",
+        category: "apr",
+        title: "USDT Dual Investment",
+        reward: "Up to 238.62% APR",
+        req: "Subscribe to USDT buy-low pairs. Not principal-protected; settles in paired crypto if target price hits.",
+        expiry: "Dynamic Rates",
+        link: "https://www.binance.com/en/earn/usdt",
+        done: false
+      },
+      {
+        id: 110,
+        exchange: "Gate",
+        category: "trade",
+        title: "Prediction Markets Scratch Card",
+        reward: "Guaranteed Scratch Card Reward",
+        req: "Spend 10 USDT trading outcomes across crypto, sports, esports, or headlines.",
+        expiry: "Limited Time",
+        link: "https://x.com/Gate/status/2131011146098331813",
+        done: false
+      },
+      {
+        id: 111,
+        exchange: "Crypto.com",
+        category: "trade",
+        title: "SEI Perps Payback",
+        reward: "Up to $25 in SEI (+$10 New User Bonus)",
+        req: "Tap Join Now in app, then trade $25+ margin on first SEI perpetuals trade (first-come, first-served).",
+        expiry: "Dec 23, 2026",
+        link: "https://crypto.com/en-fr/events/sei-perps-payback-campaign",
+        done: false
+      },
+      {
+        id: 112,
+        exchange: "HTX",
+        category: "trade",
+        title: "BTC | ETH Weekly Spot Rewards #3",
+        reward: "Share of 100,000 USDT Pool (in $HTX)",
+        req: "Register and trade BTC/USDT or ETH/USDT spot daily (Spot Grid counts). Trade 5+ days for bonus pool.",
+        expiry: "Dec 23, 2026",
+        link: "https://www.htx.com/en-us/support/65051044505959/",
+        done: false
+      },
+      {
+        id: 113,
+        exchange: "Bybit",
+        category: "card",
+        title: "Bybit Card 8th Anniversary & Pieces of 8",
+        reward: "Up to 10% Cashback + 120 USDT New Card Bonus",
+        req: "Spend worldwide with Bybit Card (USDT/USDC/BTC payouts) and earn 8+ weekly points in Pieces of 8.",
+        expiry: "Jan 6, 2027",
+        link: "https://x.com/Bybit_Official/status/2130603362177458600",
+        done: false
+      }
+    ];
+
+    let promos = JSON.parse(localStorage.getItem("crypto_promos_v2")) || defaultPromos;
+    let currentFilter = "all";
+
+    function saveToStorage() {
+      localStorage.setItem("crypto_promos_v2", JSON.stringify(promos));
+    }
+
+    function resetDefaults() {
+      if (confirm("Reset list to the latest built-in promos?")) {
+        promos = [...defaultPromos];
+        saveToStorage();
+        render();
+      }
+    }
+
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      render();
+    }
+
+    function toggleDone(id) {
+      promos = promos.map(p => p.id === id ? { ...p, done: !p.done } : p);
+      saveToStorage();
+      render();
+    }
+
+    function deletePromo(id) {
+      promos = promos.filter(p => p.id !== id);
+      saveToStorage();
+      render();
+    }
+
+    function render() {
+      const grid = document.getElementById("promoGrid");
+      const query = document.getElementById("searchInput").value.toLowerCase();
+
+      const filtered = promos.filter(p => {
+        const matchesCat = currentFilter === "all" || p.category === currentFilter;
+        const matchesText = p.exchange.toLowerCase().includes(query) ||
+                            p.title.toLowerCase().includes(query) ||
+                            p.reward.toLowerCase().includes(query) ||
+                            p.req.toLowerCase().includes(query);
+        return matchesCat && matchesText;
+      });
+
+      const badgeLabels = {
+        trade: ["Trade Task", "badge-trade"],
+        deposit: ["Deposit Bonus", "badge-deposit"],
+        apr: ["100%+ APR", "badge-apr"],
+        card: ["Card / Vouchers", "badge-card"],
+        social: ["Giveaway", "badge-social"]
+      };
+
+      grid.innerHTML = filtered.map(p => {
+        const [label, cls] = badgeLabels[p.category] || ["Promo", "badge-trade"];
+        return `
+          <div class="card ${p.done ? "completed" : ""}">
+            <div>
+              <div class="card-top">
+                <span class="exchange-name">${p.exchange}</span>
+                <span class="badge ${cls}">${label}</span>
+              </div>
+              <div class="card-title">${p.title}</div>
+              <div class="card-reward">${p.reward}</div>
+              <p class="card-req" style="margin-top:10px;">${p.req}</p>
+            </div>
+            <div>
+              <div class="card-meta">
+                <span>Expiry: ${p.expiry}</span>
+                <div class="card-actions">
+                  ${p.link ? `<a class="link-btn" href="${p.link}" target="_blank" rel="noopener">Open</a>` : ""}
+                  <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="toggleDone(${p.id})">
+                    ${p.done ? "Undo" : "Done"}
+                  </button>
+                  <button class="btn-danger" onclick="deletePromo(${p.id})">X</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openModal() { document.getElementById("modalBackdrop").classList.add("open"); }
+    function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }
+
+    function savePromo() {
+      const exchange = document.getElementById("fExchange").value.trim();
+      const title = document.getElementById("fTitle").value.trim();
+      const reward = document.getElementById("fReward").value.trim();
+      if (!exchange || !title || !reward) return alert("Please fill in Platform, Title, and Reward.");
+
+      promos.unshift({
+        id: Date.now(),
+        exchange,
+        category: document.getElementById("fCategory").value,
+        title,
+        reward,
+        req: document.getElementById("fReq").value.trim() || "Check platform for full terms.",
+        expiry: document.getElementById("fExpiry").value.trim() || "Ongoing",
+        link: document.getElementById("fLink").value.trim(),
+        done: false
+      });
+
+      saveToStorage();
+      render();
+      closeModal();
+      ["fExchange", "fTitle", "fReward", "fReq", "fExpiry", "fLink"].forEach(id => document.getElementById(id).value = "");
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(promos, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "crypto-promos-backup.json";
+      a.click();
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported)) {
+            promos = imported;
+            saveToStorage();
+            render();
+          } else {
+            alert("Invalid JSON format.");
+          }
+        } catch (err) {
+          alert("Could not parse JSON file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    render();
+  </script>
+</body>
+</html>
